@@ -50,6 +50,16 @@ waveform. The HUD initialization now seeds a nonzero waveform before the first
 shot while keeping output muted. Tests verify audible first shots after cold
 start and repeated resets.
 
+### Score rendering on 60 Hz hardware
+
+The original dynamic score refresh called the BIOS `printchar` routine after
+temporarily returning from the MB1 game loop. A Brazilian Philips Odyssey was
+reported to stop at the first score digit: the ammunition markers and `SCORE`
+label appeared, but the five zeroes did not. Dynamic digits are now written
+directly to their VDC character records while MB1 remains selected. This removes
+the BIOS call and bank transition from the active-frame path and shortens the
+already constrained 8244/60 Hz VBlank work.
+
 ## Video and Timing
 
 Gameplay input and state updates occur before `waitvsync`. During VBlank the

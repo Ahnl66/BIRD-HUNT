@@ -25,7 +25,7 @@ index 5cf98d6..f41c496 100644
 +      if (pc == 0x1a2 && acc == 0x3c) birdhunt_alarm++;
 +      if (pc == 0x1a2 && acc == 0x5a) birdhunt_buzz++;
 +      if (pc >= 0x800) birdhunt_test_mb1_instructions++;
-+      if (birdhunt_test_monitor && pc >= 0x800 && !((pc < 0x855) || (pc >= 0x900 && pc < 0x9a5) || (pc >= 0xa00 && pc < 0xaf2) || (pc >= 0xb00 && pc < 0xb3b))) birdhunt_test_bad_mb1++;
++      if (birdhunt_test_monitor && pc >= 0x800 && !((pc < 0x8b5) || (pc >= 0x900 && pc < 0x9a5) || (pc >= 0xa00 && pc < 0xaf2) || (pc >= 0xb00 && pc < 0xb3b))) birdhunt_test_bad_mb1++;
        op=ROM(pc++);
  
        switch (op)

@@ -92,6 +92,14 @@ write safety. The G7400 test additionally checks uploaded DRCS patterns, title
 and gameplay screen memory, composed video output, first-start behavior, and
 three reset/restart cycles. A user-supplied `g7400.bin` BIOS is required.
 
+MAME 0.289 does not expose a separate Philips Odyssey (Brazil) machine. Its
+`odyssey2` profile is the closest 8244/60 Hz test target and uses the same known
+Odyssey2 BIOS. A reported physical Brazilian-console freeze at the first score
+digit was addressed by replacing the active-frame BIOS `printchar` call with
+direct VDC character-record writes. The 8244/60 Hz MAME flow and the complete
+NTSC integration suite pass, but confirmation on the affected console remains
+required.
+
 `tools/test_background.py` verifies the Plus asset format, shared pattern set,
 title-delta round trip, and exact title/bird pixels. Physical G7400 validation is
 still recommended because television overscan and analog color output are not

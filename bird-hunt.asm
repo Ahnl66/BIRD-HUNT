@@ -342,37 +342,6 @@ missed
 no_shot
 	ret
 
-; At most one BIOS character write per frame, keeping NTSC VBlank safe.
-draw_score
-	mov r0,#score_pending
-	mov a,@r0
-	jz score_draw_done
-	dec a
-	mov @r0,a
-	cpl a
-	add a,#5                        ; index 0..4
-	mov r2,a
-	add a,#score_digits
-	mov r1,a
-	mov a,@r1
-	mov r5,a                       ; BIOS digits 0..9 have character codes 0..9
-	mov a,r2
-	rl a
-	rl a
-	add a,#vdc_char5
-	mov r0,a
-	mov a,r2
-	rl a
-	rl a
-	rl a
-	add a,#084                      ; space between SCORE and the five digits
-	mov r3,a
-	mov r4,#220
-	mov r6,#col_chr_white
-	call printchar
-score_draw_done
-	ret
-
 prepare_intro
 	mov r0,#plus_active
 	mov a,@r0
@@ -726,9 +695,6 @@ draw_hud
 	db 0f5h                        ; SEL MB1, hidden from ASL bank inference
 	call 000h                      ; 0800h while MB1 is selected
 	sel mb0
-	jnz hud_return                 ; do not refresh score on an ammo-update frame
-	jmp draw_score
-hud_return
 	ret
 rom_end
 	if rom_end > 0800h
@@ -754,8 +720,7 @@ ammo_hud
 	mov r5,a
 	xrl a,r6
 	jnz ammo_changed
-	clr a
-	ret
+	jmp draw_score                 ; no ammo update: use this frame for one digit
 ammo_changed
 	mov a,r6
 	movx @r0,a
@@ -828,6 +793,48 @@ ammo_shapes
 	db 168,168,168,88,88
 	db 168,168,168,168,88
 	db 168,168,168,168,168
+
+; At most one direct character write per frame. Keeping this in MB1 avoids the
+; BIOS printchar call that can hang on the Brazilian 8244/60 Hz hardware path.
+draw_score
+	mov r0,#score_pending
+	mov a,@r0
+	jz score_draw_done
+	dec a
+	mov @r0,a
+	cpl a
+	add a,#5                        ; index 0..4
+	mov r2,a
+	add a,#score_digits
+	mov r1,a
+	mov a,@r1
+	mov r5,a                       ; digits 0..9 are character codes 0..9
+	mov a,r2
+	rl a
+	rl a
+	add a,#vdc_char5
+	mov r0,a
+	mov a,#220
+	movx @r0,a                    ; Y
+	inc r0
+	mov a,r2
+	rl a
+	rl a
+	rl a
+	add a,#084                      ; space between SCORE and the five digits
+	movx @r0,a                    ; X
+	inc r0
+	mov a,r5
+	rl a
+	rl a
+	rl a
+	add a,#092h                     ; digit * 8 - (220 / 2)
+	movx @r0,a                    ; character ROM pointer
+	inc r0
+	mov a,#(col_chr_white+1)        ; white plus character-pointer bit 8
+	movx @r0,a                    ; color/pointer high bit
+score_draw_done
+	ret
 	if $ > 0900h
 	fatal "Ammo HUD crossed MOVP page"
 	endif
