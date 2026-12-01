@@ -33,7 +33,6 @@ score_hi equ 035h
 score_pending equ 036h           ; five digits, refreshed one per VBlank
 score_digits equ 037h            ; most significant digit first, through 3bh
 plus_active equ 03ch             ; retained after the background loader returns
-horizon_y equ 150                ; 60% of the 250-line displayed field
 x_min equ 008h
 x_max equ 098h
 y_min equ 014h
@@ -42,7 +41,8 @@ y_max equ 0b8h
 	org 0400h
 	jmp reset                       ; 0400: reset
 	jmp irq                         ; 0402: external IRQ -> BIOS
-	jmp timer_irq                   ; 0404: timer IRQ
+	retr                            ; 0404: unused in this diagnostic build
+	nop
 	jmp frame_irq                   ; 0406: sky reset, then full BIOS VSYNC
 	jmp reset                       ; 0408: menu launch needs full initialization too
 	jmp soundirq                    ; 040a: BIOS sound continuation
@@ -129,6 +129,7 @@ title_text
 	db col_chr_yellow,col_chr_green,col_chr_red,col_chr_cyan,col_chr_white
 	db col_chr_yellow,col_chr_violet,col_chr_white,col_chr_cyan
 
+; Diagnostic build: keep the blue background and never arm the raster IRQ.
 ; BIOS has saved A/P1 and selected RB0 before entering this VSYNC hook.
 frame_irq
 	mov r0,#game_active
@@ -137,14 +138,6 @@ frame_irq
 	mov r0,#vdc_color
 	mov a,#col_bck_blue
 	movx @r0,a
-	; Arm before the horizon; use the beam counter for the final alignment.
-	mov r0,#plus_active
-	mov a,@r0
-	jnz frame_irq_done
-	mov a,#(256-128)
-	mov t,a
-	strt cnt
-	en tcnti
 frame_irq_done
 	jmp vsyncirq
 
@@ -523,29 +516,6 @@ hide_flash
 	movx @r0,a
 	jmp animate_birds
 
-; One mid-frame interrupt; preserve mainline registers and BIOS sound R3/R4.
-timer_irq
-	sel rb0
-	mov r5,a
-	stop tcnt
-	in a,p1
-	mov r6,a
-	call vdcenable
-	mov r0,#vdc_scanline
-wait_horizon
-	movx a,@r0
-	add a,#(257-horizon_y)          ; align during the line preceding the horizon
-	jnc wait_horizon
-	; T1 is the real HBLANK/VBLANK input. VDC status bit 0 is NOT HBLANK.
-	mov r0,#vdc_color
-	mov a,#col_bck_green
-wait_active_line
-	jt1 wait_active_line
-wait_hblank
-	jnt1 wait_hblank
-	movx @r0,a
-	jmp irqend                      ; restores P1/A and RETR restores the PSW
-
 init_score_label
 	mov r0,#vdc_char0
 	mov r1,#score_label & 0ffh
@@ -696,6 +666,7 @@ draw_hud
 	call 000h                      ; 0800h while MB1 is selected
 	sel mb0
 	ret
+
 rom_end
 	if rom_end > 0800h
 	fatal "BIRD HUNT exceeded MB0; review every CALL/JMP before using MB1"
@@ -989,8 +960,6 @@ no_hits_end
 	ret
 two_second_timer
 	; Measure VBlank before starting the alarm: PAL ~D6, NTSC ~34.
-	; The next VSYNC re-arms the horizon hook. Its interrupt occurs after
-	; VBlank, so measurement does not need to blank the G7000 grass for a frame.
 	call_base waitvsync
 	clr a
 measure_blank

@@ -1,6 +1,6 @@
 """Execute the real ROM/BIOS in libretro O2EM; no BIOS is bundled.
 
-Usage: python3 check_rom.py CORE_DYLIB BIOS_DIRECTORY ROM [PAL|NTSC] [G7400]
+Usage: python3 check_rom.py CORE_DYLIB BIOS_DIRECTORY ROM [PAL|NTSC] [G7400] [BLUE]
 The optional birdhunt_test_* exports come from the instrumented test core.
 """
 import ctypes as C
@@ -14,6 +14,7 @@ bios_dir = str(Path(sys.argv[2]).resolve()).encode()
 rom_path = Path(sys.argv[3]).resolve()
 mode = sys.argv[4] if len(sys.argv) > 4 else "PAL"
 plus = len(sys.argv) > 5 and sys.argv[5] == "G7400"
+blue_only = "BLUE" in sys.argv[5:]
 buttons = set()
 keyboard_keys = set()
 audio_samples = []
@@ -119,6 +120,9 @@ def check_landscape():
     sky = column[10]
     grass = column[200]
     assert (sky & 31) > ((sky >> 5) & 63), "upper field is not blue"
+    if blue_only:
+        assert all(pixel == sky for pixel in column[:240]), "expected solid blue"
+        return
     assert ((grass >> 5) & 63) > (grass & 31), "lower field is not green"
     transitions = [y for y in range(1, 240) if column[y] != column[y-1]]
     assert len(transitions) == 1, ("unexpected background bands", transitions)
@@ -527,15 +531,15 @@ try:
     assert counts["mb1_instructions"] > 0, "ammo HUD was not executed"
     assert C.c_uint.in_dll(core, "birdhunt_test_bad_mb1").value == 0, "execution escaped the HUD code in MB1"
     assert counts["unblanked_color"] == 0, "grass color changed outside HBlank"
-    if plus:
-        assert counts["grass_writes"] == 0, "G7400 unexpectedly uses horizon IRQ"
+    if plus or blue_only:
+        assert counts["grass_writes"] == 0, "unexpected horizon IRQ"
     else:
         assert counts["grass_writes"] > 1000, "raster interrupt did not keep running"
 except ValueError:
     print("Timing instrumentation not available in this O2EM build")
 print("PASS:", mode, "intro, miss flash, 5-shot limit, three birds per round, random paths, hits, round sound, refill, held fire")
 print("Final:", snapshot())
-if not plus:
+if not plus and not blue_only:
     print("Landscape: 60% blue / 40% green; observed horizon rows:", sorted(observed_horizons))
 check_background = False
 C.c_uint.in_dll(core, "birdhunt_test_monitor").value = 0

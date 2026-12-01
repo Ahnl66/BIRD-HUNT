@@ -69,9 +69,10 @@ object writes while foreground is active and no gameplay object writes outside
 VBlank.
 
 On G7000, a timer interrupt uses the VDC beam counter and T1 HBlank/VBlank input
-to switch from blue sky to green grass at scanline 150. The interrupt preserves
-A, P1, and BIOS sound registers. On G7400, this raster interrupt is skipped and
-the EF9340/41 Plus layer supplies the landscape.
+to switch from blue sky to green grass at scanline 150 in the standard build.
+This diagnostic build disables that interrupt because its unbounded polling
+can stall the game if the expected video signal never arrives. On G7400, the
+EF9340/41 Plus layer supplies the landscape.
 
 ## G7400 Loader
 
