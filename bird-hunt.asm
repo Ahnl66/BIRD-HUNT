@@ -33,6 +33,7 @@ score_hi equ 035h
 score_pending equ 036h           ; five digits, refreshed one per VBlank
 score_digits equ 037h            ; most significant digit first, through 3bh
 plus_active equ 03ch             ; retained after the background loader returns
+horizon_lines equ 148           ; allow for IRQ entry and the blanking edge
 x_min equ 008h
 x_max equ 098h
 y_min equ 014h
@@ -41,8 +42,7 @@ y_max equ 0b8h
 	org 0400h
 	jmp reset                       ; 0400: reset
 	jmp irq                         ; 0402: external IRQ -> BIOS
-	retr                            ; 0404: unused in this diagnostic build
-	nop
+	jmp timer_irq                   ; 0404: timer IRQ
 	jmp frame_irq                   ; 0406: sky reset, then full BIOS VSYNC
 	jmp reset                       ; 0408: menu launch needs full initialization too
 	jmp soundirq                    ; 040a: BIOS sound continuation
@@ -114,7 +114,6 @@ hide_text
 	mov r0,#vdc_color
 	mov a,#col_bck_blue
 	movx @r0,a
-	; Keep the VDC beam counters live for an exact horizon position.
 	mov r0,#vdc_control
 	mov a,#2
 	movx @r0,a
@@ -129,7 +128,6 @@ title_text
 	db col_chr_yellow,col_chr_green,col_chr_red,col_chr_cyan,col_chr_white
 	db col_chr_yellow,col_chr_violet,col_chr_white,col_chr_cyan
 
-; Diagnostic build: keep the blue background and never arm the raster IRQ.
 ; BIOS has saved A/P1 and selected RB0 before entering this VSYNC hook.
 frame_irq
 	mov r0,#game_active
@@ -138,6 +136,13 @@ frame_irq
 	mov r0,#vdc_color
 	mov a,#col_bck_blue
 	movx @r0,a
+	mov r0,#plus_active
+	mov a,@r0
+	jnz frame_irq_done
+	mov a,#(256-horizon_lines)
+	mov t,a
+	strt cnt
+	en tcnti
 frame_irq_done
 	jmp vsyncirq
 
@@ -667,6 +672,33 @@ draw_hud
 	sel mb0
 	ret
 
+; Count lines in hardware. Bound the HBlank synchronization and avoid
+; reading the scanline register altogether.
+timer_irq
+	sel rb0
+	mov r5,a
+	stop tcnt
+	in a,p1
+	mov r6,a
+	call vdcenable
+	mov r0,#vdc_color
+	mov a,#col_bck_green
+	mov r7,#8
+wait_active_line
+	jnt1 wait_hblank
+	djnz r7,wait_active_line
+	jmp horizon_done
+wait_hblank
+	; Sample T1 every two cycles to catch the beginning of blanking.
+	rept 14
+	jt1 paint_grass
+	endm
+	jmp horizon_done
+paint_grass
+	movx @r0,a
+horizon_done
+	jmp irqend
+
 rom_end
 	if rom_end > 0800h
 	fatal "BIRD HUNT exceeded MB0; review every CALL/JMP before using MB1"
@@ -765,8 +797,7 @@ ammo_shapes
 	db 168,168,168,168,88
 	db 168,168,168,168,168
 
-; At most one direct character write per frame. Keeping this in MB1 avoids the
-; BIOS printchar call that can hang on the Brazilian 8244/60 Hz hardware path.
+; At most one direct character write per frame, without a BIOS call from MB1.
 draw_score
 	mov r0,#score_pending
 	mov a,@r0

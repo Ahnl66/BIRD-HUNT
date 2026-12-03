@@ -6,9 +6,8 @@ assembly and distributed as a standard 8 KB cartridge image: `bird-hunt.bin`.
 
 On a G7400, the title screen uses the Plus graphics layer to display a dawn
 landscape with `AHNL66's`, `BIRD HUNT`, and `PRESS FIRE`. The game uses a
-separate Plus landscape with a tree, shrubs, and grass. This diagnostic build
-uses the original black title screen and a solid blue playfield on G7000 and
-Odyssey2.
+separate Plus landscape with a tree, shrubs, and grass. G7000 and Odyssey2
+use a black title screen and a blue-sky/green-grass playfield.
 
 ## Gameplay
 
@@ -94,13 +93,12 @@ three reset/restart cycles. A user-supplied `g7400.bin` BIOS is required.
 
 MAME 0.289 does not expose a separate Philips Odyssey (Brazil) machine. Its
 `odyssey2` profile is the closest 8244/60 Hz test target and uses the same known
-Odyssey2 BIOS. The first test build switched to direct VDC writes for the score
-digits, but the tester's Brazilian console still froze. This build disables
-the horizon interrupt to isolate its waits for the video beam and blanking
-signals. Forcing the scanline register to return zero in O2EM stalls the
-previous test ROM after FIRE. This diagnostic ROM passes the NTSC suite under
-the same simulated condition. Use the `BLUE` argument for G7000 and Odyssey2
-tests of this build.
+Odyssey2 BIOS. A Brazilian console still froze with direct VDC score writes
+but worked with the horizon interrupt disabled. The restored horizon uses
+the CPU's line counter and a time-limited HBlank check. In O2EM the grass
+still renders if the scanline register is stuck at zero. If HBlank is stuck
+high or low during the horizon interrupt, the field stays blue and gameplay
+continues. The `BLUE` test argument checks this fallback.
 
 `tools/test_background.py` verifies the Plus asset format, shared pattern set,
 title-delta round trip, and exact title/bird pixels. Physical G7400 validation is
@@ -125,8 +123,8 @@ Videopac title characters are never created on the G7400 path. A bridge at
 `07F8h` returns to either title setup or game setup after bank loading.
 
 During gameplay, the Plus layer is exposed through the VDC blue and green
-background colors. The G7000 and Odyssey2 raster split is disabled in this
-diagnostic build.
+background colors. G7000 and Odyssey2 use the timer interrupt to switch
+the background to green near scanline 150.
 
 The HUD uses quad 0 and character A for five bullet markers. Character B is
 hidden and caches the last ammunition value. Extended game logic uses MB1 with
