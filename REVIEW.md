@@ -59,6 +59,7 @@ label appeared, but the five zeroes did not. Dynamic digits are now written
 directly to their VDC character records while MB1 remains selected. This removes
 the BIOS call and bank transition from the active-frame path and shortens the
 already constrained 8244/60 Hz VBlank work.
+The freeze persisted with this score change alone.
 
 ## Video and Timing
 
@@ -73,6 +74,9 @@ interrupt near the horizon. A bounded HBlank check times the green write.
 The handler never reads the scanline register and exits without writing if
 it misses the blanking edge. On G7400, the EF9340/41 Plus layer supplies the
 landscape.
+
+The tester confirmed that the restored green playfield build runs on their
+Brazilian Philips Odyssey.
 
 ## G7400 Loader
 

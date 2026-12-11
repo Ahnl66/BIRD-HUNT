@@ -99,6 +99,8 @@ the CPU's line counter and a time-limited HBlank check. In O2EM the grass
 still renders if the scanline register is stuck at zero. If HBlank is stuck
 high or low during the horizon interrupt, the field stays blue and gameplay
 continues. The `BLUE` test argument checks this fallback.
+The tester confirmed that the restored green playfield build runs on their
+Brazilian Philips Odyssey.
 
 `tools/test_background.py` verifies the Plus asset format, shared pattern set,
 title-delta round trip, and exact title/bird pixels. Physical G7400 validation is
